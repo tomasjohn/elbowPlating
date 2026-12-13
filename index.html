@@ -185,20 +185,27 @@ svg *{vector-effect:non-scaling-stroke}
     </section>
     <details class="card help">
       <summary>Postup práce</summary>
+      <h3>Jedna šablona pro všechny díly</h3>
+      <p style="margin:4px 0">Body na obvodu jsou číslované 1–N od vnitřní strany (hrdla). S podélným spojem na boku začíná rozvin bodem 4 (při 12 bodech): 4, 5 … 12, 1, 2, 3, 4. Křivka pak začíná v půli výšky („půl rybička“) a je středově souměrná:</p>
+      <ul style="padding-left:20px;margin:4px 0 8px">
+        <li><b>Krajní díl</b> = šablona. Pás o výšce 2 · R · tan β rozstřihnete podél křivky a máte <b>oba krajní díly</b> – druhý jen otočíte o 180°, nic se neodhazuje.</li>
+        <li><b>Střední díl</b> = šablona + její zrcadlo podél rovné hrany (podélné osy).</li>
+        <li>Všechny díly jsou zaměnitelné, spoje vyjdou na bocích (skryté) a plech se jen otáčí, neobrací – líc zůstává nahoře.</li>
+      </ul>
       <h3>A) Jednotlivé díly podle šablony</h3>
       <ol>
         <li><b>Přířez:</b> uřízněte pás o délce <i>rozvinu</i> (obvod + přesah) a výšce dílu z výsledků.</li>
         <li><b>Osa X:</b> na rovné hraně (u středního dílu na ose) vyznačte body X z tabulky. Poslední úsek je přesah na podélný spoj.</li>
         <li><b>Výšky Y:</b> v každém bodě vyneste svisle Y. U středního dílu nahoru i dolů od osy.</li>
         <li><b>Křivka:</b> body spojte plynule ohebným pravítkem. Nebo si šablonu vytiskněte 1:1 (tlačítko <i>Tisk šablony 1:1</i>), vystřihněte a obkreslete.</li>
-        <li><b>Kompletace:</b> stočte do válce, spoj přesahu dejte na zvolenou stranu (výchozí X = 0 je na vnitřní straně – hrdle) a spojte nýty / šrouby / drážkou.</li>
+        <li><b>Kompletace:</b> stočte do válce, spoj přesahu dejte na zvolenou stranu (výchozí X = 0 je na boku) a spojte nýty / šrouby / drážkou.</li>
       </ol>
       <h3>B) Všechny díly z jednoho pásu – bez odpadu</h3>
       <ol>
         <li>Uřízněte pás <i>rozvin × výška pásu</i> (záložka <i>Celý pás</i>).</li>
         <li>Vyneste body X a pro každou řeznou čáru výšky z tabulky (měřeno od spodní hrany pásu).</li>
         <li>Rozstřihněte podél čar – každý střih tvoří hranu dvou sousedních dílů.</li>
-        <li>Sudé díly mají podélný spoj pootočený o 180°. Spoj „na boku“ (Pokročilé) tak vyjde střídavě na levém a pravém boku, oba skryté.</li>
+        <li>Sudé díly jsou oproti lichým otočené o 180° – spoj na boku tak vyjde střídavě na levém a pravém boku, oba skryté. Při přídavku na přeložení se vstupní a výstupní díl mírně liší (viz záložka Krajní díl).</li>
       </ol>
     </details>
   </aside>
@@ -248,7 +255,7 @@ svg *{vector-effect:non-scaling-stroke}
 "use strict";
 const $=s=>document.querySelector(s);
 const DEG=Math.PI/180, TAU=Math.PI*2;
-const DEF={D:200,R:300,A:90,N:6,lap:20,ovl:0,ext:0,t:0,div:12,seam:0,rnd:0.5};
+const DEF={D:200,R:300,A:90,N:6,lap:20,ovl:0,ext:0,t:0,div:12,seam:90,rnd:0.5};
 let S={...DEF}, M=null, tab='end', view='3d';
 
 const FIELDS=[
@@ -263,7 +270,7 @@ const ADV=[
   {id:'ext',label:'Rovný přídavek krajních dílů',hint:'přeložení na rovné oplechování potrubí',unit:'mm',step:5,min:0,max:1000},
   {id:'t',label:'Tloušťka plechu t',hint:'0 = nezohledňovat (obvod na střednici plechu)',unit:'mm',step:0.1,min:0,max:10},
   {id:'div',label:'Počet bodů na obvodu',type:'select',opts:[8,12,16,24,32,36,48].map(v=>[v,v+' bodů'])},
-  {id:'seam',label:'Poloha podélného spoje (X = 0)',type:'select',opts:[[0,'vnitřní strana (hrdlo)'],[90,'bok'],[180,'vnější strana (hřbet)']]},
+  {id:'seam',label:'Poloha podélného spoje (X = 0)',type:'select',opts:[[90,'bok – doporučeno (jedna šablona)'],[0,'vnitřní strana (hrdlo)'],[180,'vnější strana (hřbet)']]},
   {id:'rnd',label:'Zaokrouhlení hodnot',type:'select',opts:[[0.1,'0,1 mm'],[0.5,'0,5 mm'],[1,'1 mm']]},
 ];
 
@@ -277,13 +284,13 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 /* ---------- state persistence ---------- */
 function loadState(){
-  try{Object.assign(S,JSON.parse(localStorage.getItem('elbowPlating2')||'{}'))}catch(e){}
+  try{Object.assign(S,JSON.parse(localStorage.getItem('elbowPlating3')||'{}'))}catch(e){}
   const h=new URLSearchParams(location.hash.slice(1));
   for(const k of Object.keys(DEF)) if(h.has(k)){const v=parseFloat(h.get(k));if(isFinite(v))S[k]=v}
   for(const k of Object.keys(DEF)) if(!isFinite(S[k])) S[k]=DEF[k];
 }
 function saveState(){
-  try{localStorage.setItem('elbowPlating2',JSON.stringify(S))}catch(e){}
+  try{localStorage.setItem('elbowPlating3',JSON.stringify(S))}catch(e){}
   const h=new URLSearchParams();for(const k of Object.keys(DEF))h.set(k,S[k]);
   history.replaceState(null,'','#'+h.toString());
 }
@@ -535,7 +542,8 @@ function bindFields(){
 function thetaAt(x){return((S.seam+360*x/M.C)%360+360)%360}
 function posTag(x){const a=thetaAt(x),n=v=>Math.abs(a-v)<1e-6||Math.abs(a-v-360)<1e-6;
   return n(0)?'<span class="pos in">vnitřní</span>':n(180)?'<span class="pos in">vnější</span>':n(90)||n(270)?'<span class="pos">bok</span>':''}
-function ptName(pt){return pt.i==='P'?'konec přesahu':pt.i}
+function ptNo(x){return Math.round(thetaAt(x)/(360/S.div))%S.div+1}
+function ptName(pt){return pt.i==='P'?`přesah (${ptNo(pt.x)})`:ptNo(pt.x)}
 
 function update(typing){
   M=model(S);
@@ -574,15 +582,15 @@ function pieceFor(t){return t==='end'?M.endIn:t==='mid'?M.mid:M.strip}
 function tableHTML(t){
   const m=M,rows=[];let head;
   if(t==='end'){
-    head=`<th>Bod</th><th>Poloha θ</th><th>X [mm]</th>`+(S.ovl>0?`<th>Y vstupní [mm]</th><th>Y výstupní [mm]</th>`:`<th>Y [mm]</th>`);
+    head=`<th>Bod <span style="font-weight:400">(1 = hrdlo)</span></th><th>Poloha θ</th><th>X [mm]</th>`+(S.ovl>0?`<th>Y vstupní [mm]</th><th>Y výstupní [mm]</th>`:`<th>Y [mm]</th>`);
     m.endIn.pts.forEach(pt=>rows.push(`<tr class="${pt.i==='P'?'lapr':''}"><td>${ptName(pt)}</td><td>${fmt(thetaAt(pt.x),1)}°${posTag(pt.x)}</td><td>${F(pt.x)}</td><td class="y">${F(m.endIn.top(pt.x))}</td>${S.ovl>0?`<td class="y">${F(m.endIn.top(pt.x)-S.ovl)}</td>`:''}</tr>`));
   }else if(t==='mid'){
     const p=m.mid;
-    head=`<th>Bod</th><th>Poloha θ</th><th>X [mm]</th>`+(S.ovl>0?`<th>↑ nahoru od osy</th><th>↓ dolů od osy</th>`:`<th>± od osy [mm]</th>`)+`<th>Celkem [mm]</th>`;
+    head=`<th>Bod <span style="font-weight:400">(1 = hrdlo)</span></th><th>Poloha θ</th><th>X [mm]</th>`+(S.ovl>0?`<th>↑ nahoru od osy</th><th>↓ dolů od osy</th>`:`<th>± od osy [mm]</th>`)+`<th>Celkem [mm]</th>`;
     p.pts.forEach(pt=>rows.push(`<tr class="${pt.i==='P'?'lapr':''}"><td>${ptName(pt)}</td><td>${fmt(thetaAt(pt.x),1)}°${posTag(pt.x)}</td><td>${F(pt.x)}</td><td class="y">${F(p.lblTop(pt.x))}</td>${S.ovl>0?`<td class="y">${F(p.lblBot(pt.x))}</td>`:''}<td>${F(p.top(pt.x)-p.bot(pt.x))}</td></tr>`));
   }else{
     const p=m.strip;
-    head=`<th>Bod</th><th>X [mm]</th>`+p.cuts.map((_,k)=>`<th>Čára ${k+1}<br><span style="font-weight:400">díl ${k+1} | ${k+2}</span></th>`).join('');
+    head=`<th>Bod <span style="font-weight:400">(1 = hrdlo)</span></th><th>X [mm]</th>`+p.cuts.map((_,k)=>`<th>Čára ${k+1}<br><span style="font-weight:400">díl ${k+1} | ${k+2}</span></th>`).join('');
     p.pts.forEach(pt=>rows.push(`<tr class="${pt.i==='P'?'lapr':''}"><td>${ptName(pt)}</td><td>${F(pt.x)}</td>${p.cuts.map(fn=>`<td class="y">${F(fn(pt.x))}</td>`).join('')}</tr>`));
   }
   return `<table><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
@@ -592,8 +600,8 @@ function renderTab(){
   const p=pieceFor(tab);if(!p)return;
   const fs=Math.max(p.W,p.H)/48, d=drawPiece(p,fs,'scr');
   const notes={
-    end:`Y se měří kolmo od rovné hrany. ${S.ovl>0?'Vstupní díl má na zakřivené hraně přídavek na přeložení, výstupní ne (čárkovaná křivka). ':''}${S.ext>0?`Čárkovaná rovná čára = rovný přídavek ${F(S.ext)} mm. `:''}Šrafovaný pruh je přesah podélného spoje.`,
-    mid:`Nejprve narýsujte osu (čerchovaná), pak v každém bodě X vyneste Y nahoru i dolů od osy. ${S.ovl>0?'Horní hrana obsahuje přídavek na přeložení. ':''}Šrafovaný pruh je přesah podélného spoje.`,
+    end:`${S.seam===90?`<b>Jedna šablona:</b> z pásu ${F(M.W)} × ${F(2*S.R*M.tb+2*S.ext+S.ovl)} mm jedním střihem podél křivky vzniknou oba krajní díly (druhý otočit o 180°). `:'<b>Tip:</b> se spojem „na boku“ (Pokročilé) stačí jedna šablona pro všechny díly a odpadne odpad. '}Y se měří kolmo od rovné hrany. ${S.ovl>0?'Vstupní díl má na zakřivené hraně přídavek na přeložení, výstupní ne (čárkovaná křivka). ':''}${S.ext>0?`Čárkovaná rovná čára = rovný přídavek ${F(S.ext)} mm. `:''}Šrafovaný pruh je přesah podélného spoje.`,
+    mid:`Střední díl = šablona krajního dílu + její zrcadlo podél osy. Nejprve narýsujte osu (čerchovaná), pak v každém bodě X vyneste Y nahoru i dolů od osy. ${S.ovl>0?'Horní hrana obsahuje přídavek na přeložení. ':''}Šrafovaný pruh je přesah podélného spoje.`,
     strip:`Všech ${S.N} dílů z jednoho pásu ${F(M.W)} × ${F(M.Hs)} mm. Výšky čar se měří od spodní hrany pásu. Díly se sudým číslem mají podélný spoj pootočený o 180° (${S.seam===90?'tj. na protějším boku':S.seam===0?'na vnější straně – zvažte spoj „bok“ v Pokročilých':'na vnitřní straně – zvažte spoj „bok“ v Pokročilých'}).`
   };
   $('#tabBody').innerHTML=`<div class="tpl-wrap"><svg class="tpl" viewBox="${d.vb.join(' ')}" role="img" aria-label="${p.title} – rozvin">${d.s}</svg></div>
