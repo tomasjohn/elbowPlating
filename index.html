@@ -260,6 +260,7 @@ let S={...DEF}, M=null, tab='end', view='3d';
 
 const FIELDS=[
   {id:'D',label:'Průměr D',hint:'vnější průměr izolace (pláště)',unit:'mm',step:10,min:1,max:20000},
+  {id:'O',label:'… nebo obvod O',hint:'změřte pásmem kolem izolace – průměr se dopočítá (D = O / π)',unit:'mm',step:10,min:3,max:62832},
   {id:'R',label:'Poloměr ohybu R',hint:'k ose potrubí',unit:'mm',step:10,min:1,max:50000,chips:[['1·D',1],['1,5·D',1.5],['2·D',2],['2,5·D',2.5]],chipVal:k=>Math.round(S.D*k)},
   {id:'A',label:'Úhel kolena',hint:'celkové ohnutí',unit:'°',step:5,min:1,max:180,chips:[['15°',15],['30°',30],['45°',45],['60°',60],['90°',90]]},
   {id:'N',label:'Počet segmentů N',hint:'celkem dílů včetně 2 krajních',unit:'ks',step:1,min:2,max:40,int:true,chips:[['3',3],['4',4],['5',5],['6',6],['7',7]]},
@@ -513,26 +514,27 @@ function fieldHTML(fd){
 }
 const ALLF=[...FIELDS,...ADV], FD=Object.fromEntries(ALLF.map(f=>[f.id,f]));
 const showNum=v=>String(+(+v).toFixed(3)).replace('.',',');
-function syncInputs(){
-  ALLF.forEach(fd=>{const el=$('#in-'+fd.id);if(document.activeElement!==el)el.value=fd.type==='select'?S[fd.id]:showNum(S[fd.id]);
+function syncInputs(typing){
+  ALLF.forEach(fd=>{const el=$('#in-'+fd.id);if(!(typing&&document.activeElement===el))el.value=fd.type==='select'?S[fd.id]:showNum(fd.id==='O'||fd.id==='D'?Math.round(val(fd.id)*10)/10:S[fd.id]);
     const st=$('#st-'+fd.id);if(st)st.classList.remove('bad')});
   document.querySelectorAll('.chip').forEach(c=>{const fd=FD[c.dataset.id],v=fd.chipVal?fd.chipVal(+c.dataset.v):+c.dataset.v;c.classList.toggle('on',S[fd.id]===v)});
 }
-function setVal(id,v){const fd=FD[id];if(fd.int)v=Math.round(v);if(fd.min!=null)v=Math.max(fd.min,v);if(fd.max!=null)v=Math.min(fd.max,v);S[id]=+(+v).toFixed(3);update()}
+function val(id){return id==='O'?Math.PI*S.D:S[id]}
+function setVal(id,v){if(id==='O'){id='D';v=v/Math.PI}const fd=FD[id];if(fd.int)v=Math.round(v);if(fd.min!=null)v=Math.max(fd.min,v);if(fd.max!=null)v=Math.min(fd.max,v);S[id]=+(+v).toFixed(3);update()}
 function bindFields(){
   $('#fields').innerHTML=FIELDS.map(fieldHTML).join('');$('#advFields').innerHTML=ADV.map(fieldHTML).join('');
   let rep=null;const stop=()=>{clearTimeout(rep);clearInterval(rep);rep=null};
   document.querySelectorAll('.stepper button').forEach(b=>{
-    const go=()=>{const fd=FD[b.dataset.id];const st=fd.step*b.dataset.dir;let v=S[fd.id]+st;v=Math.round(v/fd.step)*fd.step;setVal(fd.id,v)};
+    const go=()=>{const fd=FD[b.dataset.id];const st=fd.step*b.dataset.dir;let v=val(fd.id)+st;v=Math.round(v/fd.step)*fd.step;setVal(fd.id,v)};
     b.addEventListener('pointerdown',e=>{e.preventDefault();go();stop();rep=setTimeout(()=>{rep=setInterval(go,70)},420)});
     ['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,stop));
     b.addEventListener('click',e=>{if(e.detail===0)go()});
   });
   document.querySelectorAll('.stepper input').forEach(inp=>{
     inp.addEventListener('input',()=>{const v=parseFloat(inp.value.replace(/\s/g,'').replace(',','.'));const ok=isFinite(v);
-      $('#st-'+inp.dataset.id).classList.toggle('bad',!ok);if(ok){const fd=FD[inp.dataset.id];S[fd.id]=fd.int?Math.round(v):v;update(true)}});
-    inp.addEventListener('blur',()=>setVal(inp.dataset.id,S[inp.dataset.id]));
-    inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur();if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();const fd=FD[inp.dataset.id];setVal(fd.id,S[fd.id]+(e.key==='ArrowUp'?1:-1)*fd.step);inp.value=showNum(S[fd.id])}});
+      $('#st-'+inp.dataset.id).classList.toggle('bad',!ok);if(ok){const fd=FD[inp.dataset.id];if(fd.id==='O')S.D=+(v/Math.PI).toFixed(4);else S[fd.id]=fd.int?Math.round(v):v;update(true)}});
+    inp.addEventListener('blur',()=>setVal(inp.dataset.id,val(inp.dataset.id)));
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur();if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();const fd=FD[inp.dataset.id];setVal(fd.id,val(fd.id)+(e.key==='ArrowUp'?1:-1)*fd.step);inp.value=showNum(Math.round(val(fd.id)*10)/10)}});
   });
   document.querySelectorAll('select.sel').forEach(sl=>sl.addEventListener('change',()=>{S[sl.dataset.id]=+sl.value;update()}));
   document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{const fd=FD[c.dataset.id];setVal(fd.id,fd.chipVal?fd.chipVal(+c.dataset.v):+c.dataset.v)}));
@@ -549,7 +551,7 @@ function update(typing){
   M=model(S);
   const al=$('#alerts');
   al.innerHTML=M.e.map(t=>`<div class="alert err"><b>Chyba</b><span>${esc(t)}</span></div>`).join('')+(M.w||[]).map(t=>`<div class="alert warn"><b>Pozor</b><span>${esc(t)}</span></div>`).join('');
-  if(!typing)syncInputs(); else document.querySelectorAll('.chip').forEach(c=>{const fd=FD[c.dataset.id],v=fd.chipVal?fd.chipVal(+c.dataset.v):+c.dataset.v;c.classList.toggle('on',S[fd.id]===v)});
+  syncInputs(typing);
   $('#results').classList.toggle('dim',M.e.length>0);
   if(M.e.length){$('#results').classList.remove('dim');document.querySelectorAll('#results>.card,#kpis').forEach(x=>x.style.display='none');return}
   document.querySelectorAll('#results>.card,#kpis').forEach(x=>x.style.display='');
@@ -630,7 +632,7 @@ function exportDXF(t){
 
 /* ---------- printing ---------- */
 function setPage(o){let st=$('#pagesz');if(!st){st=document.createElement('style');st.id='pagesz';document.head.appendChild(st)}st.textContent=`@page{size:A4 ${o};margin:10mm}`}
-function paramLine(){return `D ${F(S.D)} · R ${F(S.R)} · ${fmt(S.A,0)}° · N ${S.N} · přesah ${F(S.lap)}${S.ovl?` · přeložení ${F(S.ovl)}`:''}${S.ext?` · rovný přídavek ${F(S.ext)}`:''}${S.t?` · t ${fmt(S.t,1)}`:''} mm`}
+function paramLine(){return `D ${F(S.D)} (obvod ${F(Math.PI*S.D)}) · R ${F(S.R)} · ${fmt(S.A,0)}° · N ${S.N} · přesah ${F(S.lap)}${S.ovl?` · přeložení ${F(S.ovl)}`:''}${S.ext?` · rovný přídavek ${F(S.ext)}`:''}${S.t?` · t ${fmt(S.t,1)}`:''} mm`}
 function doPrint(html,orient){const pr=$('#print');pr.innerHTML=html;setPage(orient);setTimeout(()=>window.print(),60)}
 window.addEventListener('afterprint',()=>{$('#print').innerHTML=''});
 function printTemplate(t){
