@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b6fa4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kolena">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Oplechování kolen – rozvin segmentů</title>
 <style>
 :root{
@@ -119,6 +126,11 @@ tr:hover td{background:var(--accSoft)}
 .pos{display:inline-block;font-size:.68rem;font-weight:650;border-radius:6px;padding:0 5px;margin-left:5px;background:var(--soft);color:var(--sub)}
 .pos.in{background:var(--accSoft);color:var(--acc)}
 .formula{font-size:.8rem;color:var(--sub);text-align:center;margin:4px 0 0}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);max-width:420px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{font-size:1.1rem;margin-bottom:6px}
+dialog ol{padding-left:20px;margin:10px 0 16px}dialog li{margin:6px 0}
+@media (display-mode:standalone){#btnInstall{display:none!important}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(80px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.88rem;transition:transform .25s;z-index:9}
 .toast.show{transform:translateX(-50%) translateY(0)}
 /* svg template styles */
@@ -170,6 +182,7 @@ svg *{vector-effect:non-scaling-stroke}
     <div><h1>Oplechování kolen</h1><p>Rozvin segmentového kolena pro izolatérské oplechování</p></div>
   </div>
   <div class="top-actions">
+    <button class="btn primary" id="btnInstall" type="button" hidden>Nainstalovat</button>
     <button class="btn" id="btnTables" type="button">Tisk tabulek</button>
     <button class="btn" id="btnShare" type="button">Sdílet odkaz</button>
     <button class="btn" id="btnReset" type="button">Výchozí</button>
@@ -250,6 +263,12 @@ svg *{vector-effect:non-scaling-stroke}
 </div>
 <div id="print"></div>
 <div class="toast" id="toast"></div>
+<dialog id="installDlg">
+  <h2>Nainstalovat na zařízení</h2>
+  <p class="muted">Aplikace se přidá na plochu jako ikona „Kolena“, otevírá se v samostatném okně a funguje i bez internetu.</p>
+  <div id="installHow"></div>
+  <form method="dialog"><button class="btn primary">Rozumím</button></form>
+</dialog>
 
 <script>
 "use strict";
@@ -669,6 +688,24 @@ document.querySelectorAll('#viewSeg button').forEach(b=>b.onclick=()=>setView(b.
 $('#btnReset').onclick=()=>{S={...DEF};update();toast('Obnoveny výchozí hodnoty')};
 $('#btnShare').onclick=async()=>{saveState();try{await navigator.clipboard.writeText(location.href);toast('Odkaz se zadáním zkopírován')}catch(e){prompt('Zkopírujte odkaz:',location.href)}};
 $('#btnTables').onclick=()=>{if(M&&!M.e.length)printTables()};
+/* ---------- install (PWA) ---------- */
+let deferredPrompt=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!standalone())$('#btnInstall').hidden=false;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('#btnInstall').hidden=false});
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;$('#btnInstall').hidden=true;toast('Aplikace nainstalována – ikona je na ploše')});
+$('#btnInstall').onclick=async()=>{
+  if(deferredPrompt){deferredPrompt.prompt();const r=await deferredPrompt.userChoice;deferredPrompt=null;if(r.outcome!=='accepted')toast('Instalaci můžete kdykoli zopakovat');return}
+  $('#installHow').innerHTML=isIOS
+    ?'<ol><li>Otevřete stránku v <b>Safari</b>.</li><li>Klepněte na tlačítko <b>Sdílet</b> (čtverec se šipkou nahoru).</li><li>Zvolte <b>Přidat na plochu</b> a potvrďte <b>Přidat</b>.</li></ol>'
+    :/android/i.test(navigator.userAgent)
+    ?'<ol><li>Otevřete nabídku prohlížeče <b>⋮</b> (vpravo nahoře).</li><li>Zvolte <b>Nainstalovat aplikaci</b> nebo <b>Přidat na plochu</b>.</li><li>Potvrďte <b>Nainstalovat</b>.</li></ol><p class="muted">Nejspolehlivěji funguje v Chrome nebo Edge.</p>'
+    :'<ol><li>V <b>Chrome</b> nebo <b>Edge</b> klikněte na ikonu instalace v pravé části adresního řádku (monitor se šipkou), případně v nabídce <b>⋮</b> → <b>Nainstalovat stránku jako aplikaci</b>.</li><li>Potvrďte <b>Nainstalovat</b> – ikona se přidá na plochu a do nabídky Start.</li></ol><p class="muted">Firefox na počítači instalaci aplikací nepodporuje.</p>';
+  $('#installDlg').showModal();
+};
+
 if(['ovl','ext','t','seam','div','rnd'].some(k=>S[k]!==DEF[k]))$('#advBox').open=true;
 update();
 </script>
