@@ -39,7 +39,7 @@ h2{font-size:1rem}
 .btn:hover{border-color:var(--acc);color:var(--acc)}
 .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.primary:hover{filter:brightness(1.08);color:#fff}
-.layout{display:grid;gap:16px;padding:0 12px 40px;max-width:1320px;margin:0 auto}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:0 12px 40px;max-width:1320px;margin:0 auto}
 @media(min-width:980px){.layout{grid-template-columns:370px minmax(0,1fr);padding:0 18px 40px}.panel{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto;scrollbar-width:thin}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px}
 .card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
@@ -47,6 +47,19 @@ h2{font-size:1rem}
 /* inputs */
 .field{padding:10px 0;border-bottom:1px solid var(--soft)}
 .field:last-child{border-bottom:0}
+.saved-wrap{max-width:1320px;margin:0 auto;padding:0 12px}
+@media(min-width:980px){.saved-wrap{padding:0 18px}}
+.saved{padding:6px 16px}
+.saved-fmt{margin:0 0 6px}
+.saved ul{list-style:none;margin:0 0 8px;padding:0;max-height:320px;overflow:auto}
+.saved li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--soft)}
+.saved .s-load{flex:1;min-width:0;text-align:left;border:0;background:none;padding:10px 8px;border-radius:8px;cursor:pointer}
+.saved .s-load:hover{background:var(--soft)}
+.saved .s-load b{display:block;font-size:1rem;font-variant-numeric:tabular-nums}
+.saved .s-load span{font-size:.78rem;color:var(--sub)}
+.saved li.on b{color:var(--acc)}
+.saved .s-del{flex:none;width:44px;height:44px;border:0;background:none;border-radius:8px;color:var(--sub);font-size:1.3rem;cursor:pointer}
+.saved .s-del:hover{background:var(--errBg);color:var(--err)}
 .f-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .f-top label{font-weight:650;font-size:.92rem}
 .hint{display:block;color:var(--sub);font-size:.75rem;margin-top:1px}
@@ -133,6 +146,16 @@ dialog ol{padding-left:20px;margin:10px 0 16px}dialog li{margin:6px 0}
 @media (display-mode:standalone){#btnInstall{display:none!important}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(80px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.88rem;transition:transform .25s;z-index:9}
 .toast.show{transform:translateX(-50%) translateY(0)}
+@media(max-width:600px){
+  .top{flex-wrap:wrap;padding:12px}
+  .top-actions{justify-content:flex-start}
+  .layout{gap:0}
+  .v-hint{top:30px;left:12px;right:auto}
+  th,td{padding-left:6px;padding-right:6px}
+  .app th{white-space:normal}
+  .app .deg{display:none}
+  .pos{margin-left:0}
+}
 /* svg template styles */
 svg *{vector-effect:non-scaling-stroke}
 .pc-fill{fill:var(--accSoft);stroke:var(--acc);stroke-width:1.8px}
@@ -189,10 +212,18 @@ svg *{vector-effect:non-scaling-stroke}
   </div>
 </header>
 
+<div class="saved-wrap">
+  <details class="card saved" id="savedBox">
+    <summary>Uložená kolena <span class="badge" id="savedCnt">0</span></summary>
+    <p class="muted saved-fmt">Obvod / radius - počet vnitřních segmentů</p>
+    <ul id="savedList"></ul>
+  </details>
+</div>
+
 <main class="layout">
   <aside class="panel">
     <section class="card">
-      <h2>Zadání</h2>
+      <div class="card-h"><h2>Zadání</h2><button class="btn primary" id="btnSave" type="button">Uložit koleno</button></div>
       <div id="fields"></div>
       <details class="adv" id="advBox"><summary>Pokročilé nastavení</summary><div id="advFields"></div></details>
     </section>
@@ -229,6 +260,14 @@ svg *{vector-effect:non-scaling-stroke}
     <div class="kpis" id="kpis"></div>
 
     <div class="card">
+      <div class="tabs" role="tablist" id="tabs">
+        <button type="button" role="tab" data-t="end">Krajní díl <span class="badge" id="bEnd"></span></button>
+        <button type="button" role="tab" data-t="mid">Střední díl <span class="badge" id="bMid"></span></button>
+        <button type="button" role="tab" data-t="strip">Celý pás <span class="badge">bez odpadu</span></button>
+      </div>
+      <div id="tabBody"></div>
+    </div>
+    <div class="card">
       <div class="card-h">
         <h2>Náhled kolena <span class="muted" id="elbowMeta"></span></h2>
         <div class="seg" role="tablist" id="viewSeg">
@@ -249,15 +288,6 @@ svg *{vector-effect:non-scaling-stroke}
       <div class="view" id="viewSide" hidden></div>
       <dl class="details" id="details"></dl>
     </div>
-
-    <div class="card">
-      <div class="tabs" role="tablist" id="tabs">
-        <button type="button" role="tab" data-t="end">Krajní díl <span class="badge" id="bEnd"></span></button>
-        <button type="button" role="tab" data-t="mid">Střední díl <span class="badge" id="bMid"></span></button>
-        <button type="button" role="tab" data-t="strip">Celý pás <span class="badge">bez odpadu</span></button>
-      </div>
-      <div id="tabBody"></div>
-    </div>
     <p class="formula">Výpočet: Y = (R − r·cos θ)·tan β, kde β = úhel / (2·(N − 1)), r = (D + t) / 2, θ je poloha na obvodu měřená od vnitřní strany (hrdla).</p>
   </section>
 </main>
@@ -276,7 +306,7 @@ svg *{vector-effect:non-scaling-stroke}
 const $=s=>document.querySelector(s);
 const DEG=Math.PI/180, TAU=Math.PI*2;
 const DEF={D:200,R:300,A:90,N:6,lap:20,okr:10,ext:0,t:0,div:12,seam:90,rnd:0.5};
-let S={...DEF}, M=null, tab='end', view='3d';
+let S={...DEF}, M=null, tab='mid', tabPref='mid', view='3d';
 
 const FIELDS=[
   {id:'D',label:'Průměr D',hint:'vnější průměr izolace (pláště)',unit:'mm',step:10,min:1,max:20000},
@@ -574,7 +604,7 @@ function update(typing){
   M=model(S);
   const al=$('#alerts');
   al.innerHTML=M.e.map(t=>`<div class="alert err"><b>Chyba</b><span>${esc(t)}</span></div>`).join('')+(M.w||[]).map(t=>`<div class="alert warn"><b>Pozor</b><span>${esc(t)}</span></div>`).join('');
-  syncInputs(typing);
+  syncInputs(typing);renderSaved();
   $('#results').classList.toggle('dim',M.e.length>0);
   if(M.e.length){$('#results').classList.remove('dim');document.querySelectorAll('#results>.card,#kpis').forEach(x=>x.style.display='none');return}
   document.querySelectorAll('#results>.card,#kpis').forEach(x=>x.style.display='');
@@ -596,7 +626,7 @@ function update(typing){
     ['Úspora při řezání z pásu',`${fmt((1-m.areaStrip/m.areaSep)*100,0)} %`],
   ].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   $('#bEnd').textContent='2 ks';$('#bMid').textContent=nm+' ks';
-  const midBtn=document.querySelector('[data-t=mid]');midBtn.disabled=!m.mid;if(!m.mid&&tab==='mid')tab='end';
+  const midBtn=document.querySelector('[data-t=mid]');midBtn.disabled=!m.mid;tab=!m.mid&&tabPref==='mid'?'end':tabPref;
   buildMesh(m);render3D();
   if(view==='side')$('#viewSide').innerHTML=drawSide(m);
   renderTab();
@@ -608,11 +638,11 @@ function tableHTML(t){
   const m=M,rows=[];let head;
   if(t==='end'){
     head=`<th>Bod <span style="font-weight:400">(1 = hrdlo)</span></th><th>Poloha θ</th><th>X [mm]</th>`+`<th>Y [mm]</th>`+(S.okr>0?`<th>bez okraje</th>`:'');
-    m.endIn.pts.forEach(pt=>rows.push(`<tr class="${pt.i==='P'?'lapr':''}"><td>${ptName(pt)}</td><td>${fmt(thetaAt(pt.x),1)}°${posTag(pt.x)}</td><td>${F(pt.x)}</td><td class="y">${F(m.endIn.top(pt.x))}</td>${S.okr>0?`<td>${F(m.endIn.top(pt.x)-S.okr/2)}</td>`:''}</tr>`));
+    m.endIn.pts.forEach(pt=>rows.push(`<tr class="${pt.i==='P'?'lapr':''}"><td>${ptName(pt)}</td><td><span class="deg">${fmt(thetaAt(pt.x),1)}°</span>${posTag(pt.x)}</td><td>${F(pt.x)}</td><td class="y">${F(m.endIn.top(pt.x))}</td>${S.okr>0?`<td>${F(m.endIn.top(pt.x)-S.okr/2)}</td>`:''}</tr>`));
   }else if(t==='mid'){
     const p=m.mid;
     head=`<th>Bod <span style="font-weight:400">(1 = hrdlo)</span></th><th>Poloha θ</th><th>X [mm]</th>`+`<th>± od osy [mm]</th>`+(S.okr>0?`<th>bez okraje</th>`:'')+`<th>Celkem [mm]</th>`;
-    p.pts.forEach(pt=>rows.push(`<tr class="${pt.i==='P'?'lapr':''}"><td>${ptName(pt)}</td><td>${fmt(thetaAt(pt.x),1)}°${posTag(pt.x)}</td><td>${F(pt.x)}</td><td class="y">${F(p.lblTop(pt.x))}</td>${S.okr>0?`<td>${F(p.lblTop(pt.x)-S.okr/2)}</td>`:''}<td>${F(p.top(pt.x)-p.bot(pt.x))}</td></tr>`));
+    p.pts.forEach(pt=>rows.push(`<tr class="${pt.i==='P'?'lapr':''}"><td>${ptName(pt)}</td><td><span class="deg">${fmt(thetaAt(pt.x),1)}°</span>${posTag(pt.x)}</td><td>${F(pt.x)}</td><td class="y">${F(p.lblTop(pt.x))}</td>${S.okr>0?`<td>${F(p.lblTop(pt.x)-S.okr/2)}</td>`:''}<td>${F(p.top(pt.x)-p.bot(pt.x))}</td></tr>`));
   }else{
     const p=m.strip;
     head=`<th>Bod <span style="font-weight:400">(1 = hrdlo)</span></th><th>X [mm]</th>`+p.cuts.map((_,k)=>`<th>Čára ${k+1}<br><span style="font-weight:400">díl ${k+1} | ${k+2}</span></th>`).join('');
@@ -687,11 +717,37 @@ function setView(v){view=v;document.querySelectorAll('#viewSeg button').forEach(
   $('#view3d').hidden=v!=='3d';$('#viewSide').hidden=v!=='side';if(M&&!M.e.length){if(v==='side')$('#viewSide').innerHTML=drawSide(M);else render3D()}}
 
 loadState();bindFields();init3D();
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{if(!b.disabled){tab=b.dataset.t;renderTab()}});
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{if(!b.disabled){tab=tabPref=b.dataset.t;renderTab()}});
 document.querySelectorAll('#viewSeg button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $('#btnReset').onclick=()=>{S={...DEF};update();toast('Obnoveny výchozí hodnoty')};
 $('#btnShare').onclick=async()=>{saveState();try{await navigator.clipboard.writeText(location.href);toast('Odkaz se zadáním zkopírován')}catch(e){prompt('Zkopírujte odkaz:',location.href)}};
 $('#btnTables').onclick=()=>{if(M&&!M.e.length)printTables()};
+/* ---------- saved elbows (this device only) ---------- */
+const SAVE_KEY='elbowPlatingSaved';
+function readSaved(){try{const a=JSON.parse(localStorage.getItem(SAVE_KEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&Object.keys(DEF).every(k=>Number.isFinite(x[k]))):[]}catch(e){return []}}
+function writeSaved(a){try{localStorage.setItem(SAVE_KEY,JSON.stringify(a));return true}catch(e){toast('Uložení se nezdařilo – prohlížeč nepovolil zápis');return false}}
+const sameElbow=(a,b)=>Object.keys(DEF).every(k=>Math.abs(a[k]-b[k])<0.002);
+const savedName=x=>`${Math.round(Math.PI*x.D)}/${showNum(x.R)} - ${x.N-2}`;
+function savedInfo(x){return `D ${fmt(x.D,1)} mm · ${showNum(x.A)}° · přesah ${showNum(x.lap)} · okraj ${showNum(x.okr)}`+(x.ext?` · rovný přídavek ${showNum(x.ext)}`:'')+(x.t?` · plech ${showNum(x.t)}`:'')+(x.seam!==90?` · spoj ${x.seam===0?'vnitřní':'vnější'}`:'')}
+function renderSaved(){
+  const a=readSaved();$('#savedCnt').textContent=a.length;
+  $('#savedList').innerHTML=a.length?a.map((x,i)=>`<li class="${sameElbow(x,S)?'on':''}"><button type="button" class="s-load" data-i="${i}"><b>${savedName(x)}</b><span>${savedInfo(x)}</span></button><button type="button" class="s-del" data-i="${i}" aria-label="Smazat ${savedName(x)}">×</button></li>`).join('')
+    :'<li class="muted" style="padding:8px 0">Zatím nic uloženého. Zadejte míry a klepněte na „Uložit koleno“.</li>';
+}
+$('#btnSave').onclick=()=>{
+  if(M.e.length){toast('Nejdřív opravte chybu v zadání');return}
+  const a=readSaved(),x={};for(const k of Object.keys(DEF))x[k]=S[k];
+  if(a.some(y=>sameElbow(x,y))){toast(`${savedName(x)} už je uložené`);return}
+  a.unshift(x);if(writeSaved(a)){renderSaved();toast(`Uloženo: ${savedName(x)}`)}
+};
+$('#savedList').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const a=readSaved(),x=a[+b.dataset.i];if(!x)return;
+  if(b.classList.contains('s-del')){if(confirm(`Smazat uložené koleno ${savedName(x)}?`)){a.splice(+b.dataset.i,1);if(writeSaved(a))renderSaved()}return}
+  S={...DEF};for(const k of Object.keys(DEF))S[k]=x[k];
+  update();$('#savedBox').open=false;toast(`Načteno: ${savedName(x)}`);
+};
+window.addEventListener('storage',e=>{if(e.key===SAVE_KEY)renderSaved()});
+
 /* ---------- install (PWA) ---------- */
 let deferredPrompt=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
