@@ -305,7 +305,7 @@ svg *{vector-effect:non-scaling-stroke}
 "use strict";
 const $=s=>document.querySelector(s);
 const DEG=Math.PI/180, TAU=Math.PI*2;
-const DEF={D:200,R:300,A:90,N:6,lap:20,okr:10,ext:0,t:0,div:12,seam:90,rnd:0.5};
+const DEF={D:200,R:300,A:90,N:6,lap:20,okr:10,ext:0,t:0.7,div:12,seam:90,rnd:0.5};
 let S={...DEF}, M=null, tab='mid', tabPref='mid', view='3d';
 
 const FIELDS=[
@@ -335,14 +335,18 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 /* ---------- state persistence ---------- */
 function loadState(){
-  try{Object.assign(S,JSON.parse(localStorage.getItem('elbowPlating3')||'{}'))}catch(e){}
+  try{
+    const cur=localStorage.getItem('elbowPlating4'),old=JSON.parse(cur||localStorage.getItem('elbowPlating3')||'{}');
+    if(!cur&&old.t===0)delete old.t; // starší verze měla výchozí tloušťku 0 – převezme se nová
+    Object.assign(S,old);
+  }catch(e){}
   const h=new URLSearchParams(location.hash.slice(1));
   for(const k of Object.keys(DEF)) if(h.has(k)){const v=parseFloat(h.get(k));if(isFinite(v))S[k]=v}
   for(const k of Object.keys(DEF)) if(!isFinite(S[k])) S[k]=DEF[k];
   delete S.ovl;
 }
 function saveState(){
-  try{localStorage.setItem('elbowPlating3',JSON.stringify(S))}catch(e){}
+  try{localStorage.setItem('elbowPlating4',JSON.stringify(S))}catch(e){}
   const h=new URLSearchParams();for(const k of Object.keys(DEF))h.set(k,S[k]);
   history.replaceState(null,'','#'+h.toString());
 }
@@ -432,7 +436,7 @@ function drawPiece(p,fs,id){
   // dimensions
   const dy=xLblY+fs*4.2, dx=-fs*2;
   s+=`<line x1="0" x2="${r2(W)}" y1="${r2(dy)}" y2="${r2(dy)}" class="pc-dim"/><line x1="0" x2="0" y1="${r2(dy-fs*.5)}" y2="${r2(dy+fs*.5)}" class="pc-dim"/><line x1="${r2(W)}" x2="${r2(W)}" y1="${r2(dy-fs*.5)}" y2="${r2(dy+fs*.5)}" class="pc-dim"/>`;
-  s+=`<text x="${r2(W/2)}" y="${r2(dy+fs*1.4)}" font-size="${fs}" text-anchor="middle" class="pc-lbl">${F(W)} mm${p.lap>0?` (obvod ${F(p.C)} + přesah ${F(p.lap)})`:''}</text>`;
+  s+=`<text x="${r2(W/2)}" y="${r2(dy+fs*1.4)}" font-size="${fs}" text-anchor="middle" class="pc-lbl">${F(W)} mm${p.lap>0?` (obvod plechu ${F(p.C)} + přesah ${F(p.lap)})`:''}</text>`;
   s+=`<line x1="${r2(dx)}" x2="${r2(dx)}" y1="0" y2="${r2(H)}" class="pc-dim"/><line x1="${r2(dx-fs*.5)}" x2="${r2(dx+fs*.5)}" y1="0" y2="0" class="pc-dim"/><line x1="${r2(dx-fs*.5)}" x2="${r2(dx+fs*.5)}" y1="${r2(H)}" y2="${r2(H)}" class="pc-dim"/>`;
   s+=`<text x="${r2(dx-fs*0.5)}" y="${r2(H/2)}" transform="rotate(-90 ${r2(dx-fs*0.5)} ${r2(H/2)})" text-anchor="middle" font-size="${fs}" class="pc-lbl">${F(H)} mm</text>`;
   const top=p.lblTop?fs*5:fs*1.5;
@@ -611,7 +615,7 @@ function update(typing){
   saveState();
   const m=M,nm=S.N-2;
   $('#kpis').innerHTML=
-    kpi('','Rozvin – délka plechu',F(m.W),`obvod ${F(m.C)} + přesah ${F(S.lap)}`)+
+    kpi('','Rozvin – délka plechu',F(m.W),`obvod plechu ${F(m.C)} + přesah ${F(S.lap)}`)+
     kpi('end','Krajní díl · 2 ks',F(m.endIn.H),`výška; nejnižší ${F(S.ext+m.hMin+S.okr/2)}`)+
     kpi('mid',`Střední díl · ${nm} ks`,m.mid?F(m.mid.H):'—',m.mid?`výška; nejnižší ${F(2*m.hMin+S.okr)}`:'koleno nemá střední díly')+
     kpi('','Úhel spoje',fmt(m.joint,2).replace(/,?0+$/,'')+'°',`řez krajního dílu β = ${fmt(m.beta/DEG,2)}°`,true);
