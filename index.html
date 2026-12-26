@@ -50,6 +50,13 @@ h2{font-size:1rem}
 .saved-wrap{max-width:1320px;margin:0 auto;padding:0 12px}
 @media(min-width:980px){.saved-wrap{padding:0 18px}}
 .saved{padding:6px 16px}
+.inputs{position:relative;padding-top:10px;padding-bottom:10px}
+.inputs #btnSave{position:absolute;top:12px;right:16px}
+#inputBox>summary{min-height:42px;padding:0}
+#inputBox[open]>summary{padding-right:140px}
+#inputBox:not([open])~#btnSave{display:none}
+#inputSum{display:block;font-weight:500;font-variant-numeric:tabular-nums}
+#inputBox[open] #inputSum{display:none}
 .saved-fmt{margin:0 0 6px}
 .saved ul{list-style:none;margin:0 0 8px;padding:0;max-height:320px;overflow:auto}
 .saved li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--soft)}
@@ -222,10 +229,13 @@ svg *{vector-effect:non-scaling-stroke}
 
 <main class="layout">
   <aside class="panel">
-    <section class="card">
-      <div class="card-h"><h2>Zadání</h2><button class="btn primary" id="btnSave" type="button">Uložit koleno</button></div>
+    <section class="card inputs">
+      <details id="inputBox" open>
+      <summary><span>Zadání<span class="muted" id="inputSum"></span></span></summary>
       <div id="fields"></div>
       <details class="adv" id="advBox"><summary>Pokročilé nastavení</summary><div id="advFields"></div></details>
+      </details>
+      <button class="btn primary" id="btnSave" type="button">Uložit koleno</button>
     </section>
     <details class="card help">
       <summary>Postup práce</summary>
@@ -734,6 +744,7 @@ const sameElbow=(a,b)=>Object.keys(DEF).every(k=>Math.abs(a[k]-b[k])<0.002);
 const savedName=x=>`${Math.round(Math.PI*x.D)}/${showNum(x.R)} - ${x.N-2}`;
 function savedInfo(x){return `D ${fmt(x.D,1)} mm · ${showNum(x.A)}° · přesah ${showNum(x.lap)} · okraj ${showNum(x.okr)}`+(x.ext?` · rovný přídavek ${showNum(x.ext)}`:'')+(x.t?` · plech ${showNum(x.t)}`:'')+(x.seam!==90?` · spoj ${x.seam===0?'vnitřní':'vnější'}`:'')}
 function renderSaved(){
+  $('#inputSum').textContent=M.e.length?'chyba v zadání':`${savedName(S)} · ${showNum(S.A)}°`;
   const a=readSaved();$('#savedCnt').textContent=a.length;
   $('#savedList').innerHTML=a.length?a.map((x,i)=>`<li class="${sameElbow(x,S)?'on':''}"><button type="button" class="s-load" data-i="${i}"><b>${savedName(x)}</b><span>${savedInfo(x)}</span></button><button type="button" class="s-del" data-i="${i}" aria-label="Smazat ${savedName(x)}">×</button></li>`).join('')
     :'<li class="muted" style="padding:8px 0">Zatím nic uloženého. Zadejte míry a klepněte na „Uložit koleno“.</li>';
@@ -748,7 +759,7 @@ $('#savedList').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const a=readSaved(),x=a[+b.dataset.i];if(!x)return;
   if(b.classList.contains('s-del')){if(confirm(`Smazat uložené koleno ${savedName(x)}?`)){a.splice(+b.dataset.i,1);if(writeSaved(a))renderSaved()}return}
   S={...DEF};for(const k of Object.keys(DEF))S[k]=x[k];
-  update();$('#savedBox').open=false;toast(`Načteno: ${savedName(x)}`);
+  update();$('#savedBox').open=false;$('#inputBox').open=false;toast(`Načteno: ${savedName(x)}`);
 };
 window.addEventListener('storage',e=>{if(e.key===SAVE_KEY)renderSaved()});
 
